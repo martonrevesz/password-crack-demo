@@ -17,6 +17,31 @@ kattints a **Lezárom** gombra, és nézd.
 
 > Ha az 5180-as port foglalt, írd át a `vite.config.js` fájlban.
 
+## Parancssori (gyorsabb) változat
+
+Ugyanaz a támadás, de külön Node programként, a terminálban — natív SHA-256-tal
+és az összes magon:
+
+```bash
+node crack.js jancsi12
+node crack.js "lili03"
+node crack.js --hash 61928b947a21cb5d0d8996cb23585475869157cc71bea62b8a3f9d13b1153cf2
+```
+
+Mennyivel gyorsabb? Egy tesztgépen (32 szál):
+
+| Hol fut | Sebesség | `zazi2023` |
+|---|---|---|
+| Böngésző | ~0,8 millió tipp/mp | ~41 mp |
+| `node crack.js` | ~2 millió tipp/mp | ~17 mp |
+
+Tehát a külön program itt **~2–2,5×** gyorsabb — nem a sokszoros, amit elsőre
+várnál, mert a szűk keresztmetszet nem is a hashelés, hanem a tippek
+*legyártása* (ezt mindkét változat JS-ben csinálja). A **nagy** ugrás a
+videokártyás eszközöké (pl. **hashcat**): azok **milliárdos** nagyságrendben
+tippelnek másodpercenként — ott a `zazi2023` a másodperc törtrésze alatt
+elesne. Ezt jó szemléltetni a diákoknak, de ehhez már dedikált eszköz kell.
+
 ## Mit mondj az osztály előtt
 
 1. **A weboldal sosem a jelszavadat tárolja.** Egy *hasht* tárol &mdash; egy
@@ -107,4 +132,7 @@ túlél, mert a lehetőségek száma sokkal gyorsabban nő, mint a támadó sebe
   mutatja az eredményt.
 - `src/worker.js` &mdash; a "támadó"; háttérszálon fut. A `tipp → hash →
   összevetés` ciklus itt él.
-- `src/wordlist.js` &mdash; a gyakori jelszavak listája, amiből tippel.
+- `src/wordlist.js` &mdash; a kisebb magyaros névlista (a nagy lista a
+  `public/common-passwords.txt`).
+- `crack.js` + `crack.worker.js` &mdash; a parancssori (natív, gyorsabb)
+  változat Node.js-re.
