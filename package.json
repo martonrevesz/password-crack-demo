@@ -1,0 +1,19 @@
+{
+  "name": "password-demo",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Classroom demo: how weak passwords get cracked, shown live in the browser.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "js-sha256": "0.11.0",
+    "zxcvbn": "4.4.2"
+  },
+  "devDependencies": {
+    "vite": "5.4.11"
+  }
+}
