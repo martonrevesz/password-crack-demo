@@ -70,32 +70,44 @@ function* buildGuessSequence() {
     for (const base of variants) for (const s of suffixes) yield { text: base + s, phase: "szó + szám" };
   }
 
-  // Phase 3: brute force, lowercase + digits, up to 4 chars.
+  // Phase 3: brute force, lowercase + digits, up to 5 chars. (The CLI runs until
+  // a time limit, so it's worth giving it a deeper space to chew on than the
+  // browser demo.)
   const charset = (LOWER + DIGITS).split("");
-  for (let len = 1; len <= 4; len++) yield* bruteForce(charset, len);
+  for (let len = 1; len <= 5; len++) yield* bruteForce(charset, len);
 
-  // Phase 4: mask — short lowercase stem + year/number.
+  // Phase 4: mask — short lowercase stem + year/number, stems up to 5 letters.
   const maskSuffixes = [];
   for (let y = 1970; y <= 2026; y++) maskSuffixes.push(String(y));
   ["0", "1", "12", "123", "1234", "00", "01", "99", "69", "007"].forEach((s) => maskSuffixes.push(s));
   const letters = LOWER.split("");
-  for (let len = 1; len <= 4; len++) yield* maskAttack(letters, len, maskSuffixes);
+  for (let len = 1; len <= 5; len++) yield* maskAttack(letters, len, maskSuffixes);
 }
+
+// Keep trying until found OR this time budget runs out (default 5 minutes), so
+// the attack doesn't give up after half a minute on a stubborn password.
+const maxMs = (workerData.maxMs && workerData.maxMs > 0) ? workerData.maxMs : 5 * 60 * 1000;
 
 let tries = 0;
 let ordinal = 0;
+let outcome = "exhausted"; // "cracked" | "timeout" | "exhausted"
 const started = performance.now();
 
 function tryGuess(text, phase) {
   tries++;
   if (sha(text) === targetHash) {
+    outcome = "cracked";
     parentPort.postMessage({
       type: "cracked", password: text, tries, phase,
       seconds: (performance.now() - started) / 1000
     });
-    return true;
+    return true; // stop
   }
   if ((tries & 0x3fff) === 0) {
+    if (performance.now() - started > maxMs) {
+      outcome = "timeout";
+      return true; // stop: hit the time limit
+    }
     parentPort.postMessage({
       type: "progress", tries, sample: text, phase,
       seconds: (performance.now() - started) / 1000
@@ -116,7 +128,11 @@ function run() {
     if ((ordinal++ % count) !== index) continue;
     if (tryGuess(g.text, g.phase)) return;
   }
-  parentPort.postMessage({ type: "exhausted", tries, seconds: (performance.now() - started) / 1000 });
 }
 
 run();
+if (outcome === "timeout") {
+  parentPort.postMessage({ type: "timeout", tries, seconds: (performance.now() - started) / 1000 });
+} else if (outcome === "exhausted") {
+  parentPort.postMessage({ type: "exhausted", tries, seconds: (performance.now() - started) / 1000 });
+}

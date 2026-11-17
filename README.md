@@ -26,7 +26,14 @@ Ugyanaz a támadás, de külön Node programként, a terminálban — natív SHA
 node crack.js jancsi12
 node crack.js "lili03"
 node crack.js --hash 61928b947a21cb5d0d8996cb23585475869157cc71bea62b8a3f9d13b1153cf2
+node crack.js "nehez-jelszo" --max-minutes 5
 ```
+
+A parancssori változat **nem adja fel fél perc alatt**: a mélyebb fázisokkal
+(5 karakteres próbálgatás, 5 betűs maszk) tovább próbálkozik, és csak a megadott
+időkorlát után (alap: **5 perc**) mondja, hogy feladta. Az időt a `--max-minutes`
+állítja (pl. `--max-minutes 1` vagy `--max-minutes 0.5`). A gyenge jelszavak
+továbbra is azonnal elesnek — a korlát csak a makacs eseteknél számít.
 
 Mennyivel gyorsabb? Egy tesztgépen (32 szál):
 

@@ -19,13 +19,16 @@ import { Worker } from "node:worker_threads";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 
-// Pull out --list <path> (a bigger wordlist) if present; the rest is the target.
+// Pull out --list <path> and --max-minutes <N>; the rest is the target.
 let listPath = path.join(__dirname, "public", "common-passwords.txt");
+let maxMinutes = 5; // keep trying up to this long before giving up
 const rest = [];
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === "--list" && argv[i + 1]) { listPath = argv[++i]; }
+  else if (argv[i] === "--max-minutes" && argv[i + 1]) { maxMinutes = parseFloat(argv[++i]) || maxMinutes; }
   else rest.push(argv[i]);
 }
+const maxMs = Math.max(1000, maxMinutes * 60 * 1000);
 
 let targetHash;
 let shown; // what we print as the target
@@ -41,6 +44,7 @@ if (rest[0] === "--hash" && rest[1]) {
   console.log("  node crack.js <jelszó>");
   console.log("  node crack.js --hash <sha256-hex>");
   console.log("  node crack.js <jelszó> --list <nagyobb-lista.txt>");
+  console.log("  node crack.js <jelszó> --max-minutes <perc>   (alap: 5)");
   process.exit(1);
 }
 
@@ -67,13 +71,15 @@ console.log("\n🔓  Jelszófeltörő — parancssori, natív (Node.js)\n");
 console.log(`    Cél jelszó : ${shown}`);
 console.log(`    Cél hash   : ${targetHash}`);
 console.log(`    Lista      : ${path.basename(listPath)} (${fmt(listCount)} jelszó)`);
-console.log(`    Szálak     : ${THREADS} (a géped összes magja)\n`);
+console.log(`    Szálak     : ${THREADS} (a géped összes magja)`);
+console.log(`    Időkorlát  : ${maxMinutes} perc (addig próbálkozik, aztán feladja)\n`);
 
 const startedAt = performance.now();
 const perTries = new Array(THREADS).fill(0);
 const workers = [];
 let finished = false;
-let exhausted = 0;
+let done = 0;        // workers that finished (exhausted or timed out)
+let anyTimeout = false;
 
 const totalTries = () => perTries.reduce((a, b) => a + b, 0);
 
@@ -92,7 +98,7 @@ function stopAll() { for (const w of workers) w.terminate(); }
 
 for (let i = 0; i < THREADS; i++) {
   const w = new Worker(path.join(__dirname, "crack.worker.js"), {
-    workerData: { targetHash, index: i, count: THREADS, listSlice: listSlices[i] }
+    workerData: { targetHash, index: i, count: THREADS, listSlice: listSlices[i], maxMs }
   });
   w.on("message", (d) => {
     if (finished) return;
@@ -108,13 +114,21 @@ for (let i = 0; i < THREADS; i++) {
                   `${THREADS} szál, "${d.phase}" fázis.\n`);
       stopAll();
       process.exit(0);
-    } else if (d.type === "exhausted") {
-      exhausted++;
-      if (exhausted >= THREADS) {
+    } else if (d.type === "exhausted" || d.type === "timeout") {
+      if (d.type === "timeout") anyTimeout = true;
+      done++;
+      if (done >= THREADS) {
         finished = true;
         const secs = (performance.now() - startedAt) / 1000;
-        console.log(`\n\n  🛡️  Nem sikerült feltörni. ${fmt(totalTries())} tipp, ` +
-                    `${secs.toFixed(1)} mp. Ez egy jó jelszó.\n`);
+        if (anyTimeout) {
+          console.log(`\n\n  ⏱️  Feladva az ${maxMinutes} perces időkorlát után. ` +
+                      `${fmt(totalTries())} tipp, ${secs.toFixed(1)} mp.`);
+          console.log(`      Ennyi idő alatt ez a gép (CPU) nem találta meg — ` +
+                      `egy GPU-s eszköz tovább jutna.\n`);
+        } else {
+          console.log(`\n\n  🛡️  Nem sikerült feltörni. ${fmt(totalTries())} tipp, ` +
+                      `${secs.toFixed(1)} mp. Ez egy jó jelszó.\n`);
+        }
         stopAll();
         process.exit(0);
       }
