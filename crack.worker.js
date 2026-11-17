@@ -13,8 +13,9 @@ const LOWER = "abcdefghijklmnopqrstuvwxyz";
 const DIGITS = "0123456789";
 // The main process reads the big list once and hands this worker only its own
 // slice of it (so 32 threads don't each load the whole file into memory).
-const { targetHash, index, count, listSlice } = workerData;
+const { targetHash, index, count, listSlice, topList } = workerData;
 const BIG = listSlice || [];
+const TOP = topList || []; // the most common list words, for the "list + year" phase
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 
@@ -68,6 +69,16 @@ function* buildGuessSequence() {
       w, w[0].toUpperCase() + w.slice(1), leet(w), w[0].toUpperCase() + leet(w.slice(1))
     ]);
     for (const base of variants) for (const s of suffixes) yield { text: base + s, phase: "szó + szám" };
+  }
+
+  // Phase 2.5: the TOP words of the big list + a year/number (dictionary+rules).
+  // Catches "liverpool2023", "password2024", etc. Only the top N words, with a
+  // compact suffix set, so it stays fast.
+  const listSuffixes = [];
+  for (let y = 1970; y <= 2026; y++) listSuffixes.push(String(y));
+  ["1", "12", "123", "99", "00", "!", "01", "2023", "2024"].forEach((s) => listSuffixes.push(s));
+  for (const w of TOP) {
+    for (const s of listSuffixes) yield { text: w + s, phase: "lista + évszám" };
   }
 
   // Phase 3: brute force, lowercase + digits, up to 5 chars. (The CLI runs until

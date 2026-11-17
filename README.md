@@ -35,6 +35,12 @@ időkorlát után (alap: **5 perc**) mondja, hogy feladta. Az időt a `--max-min
 állítja (pl. `--max-minutes 1` vagy `--max-minutes 0.5`). A gyenge jelszavak
 továbbra is azonnal elesnek — a korlát csak a makacs eseteknél számít.
 
+A parancssori változatban van egy extra **„lista + évszám"** fázis is
+(*dictionary + rules*): a betöltött lista **legfelső ~50 000** (leggyakoribb)
+szavához évszámot/számot ragaszt, így a `liverpool2023`-féle „gyakori szó +
+évszám" jelszavakat is elkapja. (A teljes listára ezt nem tesszük rá, mert az
+milliárdnyi tipp lenne; a top-N viszont gyors.)
+
 Mennyivel gyorsabb? Egy tesztgépen (32 szál):
 
 | Hol fut | Sebesség | `zazi2023` |

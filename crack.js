@@ -53,14 +53,22 @@ const fmt = (n) => n.toLocaleString("hu-HU");
 
 // Read the big list ONCE here, then split it into one slice per thread, so the
 // workers don't each load the whole file into memory.
+// Also keep the TOP entries (the most common ones) to glue years onto them
+// later ("list + year" phase) -- doing that for the WHOLE list would be billions
+// of guesses, but for the top N it is cheap and catches e.g. "liverpool2023".
+const TOP_N = 50000;
 let listSlices = Array.from({ length: THREADS }, () => []);
+let topList = [];
 let listCount = 0;
 if (existsSync(listPath)) {
   const all = readFileSync(listPath, "utf8").split(/\r?\n/);
   const slices = Array.from({ length: THREADS }, () => []);
   for (let raw of all) {
     const w = raw.trim();
-    if (w) slices[listCount++ % THREADS].push(w);
+    if (!w) continue;
+    slices[listCount % THREADS].push(w);
+    if (listCount < TOP_N) topList.push(w);
+    listCount++;
   }
   listSlices = slices;
 } else {
@@ -98,7 +106,7 @@ function stopAll() { for (const w of workers) w.terminate(); }
 
 for (let i = 0; i < THREADS; i++) {
   const w = new Worker(path.join(__dirname, "crack.worker.js"), {
-    workerData: { targetHash, index: i, count: THREADS, listSlice: listSlices[i], maxMs }
+    workerData: { targetHash, index: i, count: THREADS, listSlice: listSlices[i], topList, maxMs }
   });
   w.on("message", (d) => {
     if (finished) return;
