@@ -49,8 +49,11 @@ A parancssori változat bírja a nagyobb listát is (a böngészős nem — ott 
 majd a `--list` kapcsolóval ráküldöd:
 
 ```bash
-npm run get-wordlist
+npm run get-wordlist                                   # 1 millió  -> wordlists/top1M.txt
 node crack.js "valami-jelszo" --list wordlists/top1M.txt
+
+npm run get-wordlist -- 10m                             # 10 millió -> wordlists/top10M.txt
+node crack.js "valami-jelszo" --list wordlists/top10M.txt
 ```
 
 A `get-wordlist` is **kiszűri** a trágár/NSFW szavakat, és csak a `wordlists/`
@@ -58,6 +61,11 @@ mappába tölt (ez nincs verziókövetve). A `--list`-tel bármilyen saját list
 (pl. a `rockyou.txt`) is megadhatsz. A nagy listát a főprogram **egyszer**
 olvassa be, és szeletekre osztja a szálak között, hogy ne egyen fel túl sok
 memóriát.
+
+> A 10 milliós lista (~90 MB) már pár **GB** memóriát is elhasznál betöltéskor
+> (szálanként egy szelet). Egy mai gépen rendben fut (teszten a 10M-ben mélyen
+> lévő jelszó is ~4–5 mp alatt megvolt), de egy gyenge/kevés RAM-os gépen inkább
+> maradj az 1 milliósnál.
 
 > Ha a `npm run get-wordlist` hálózati hibát ad, töltsd le kézzel a script
 > tetején lévő címről, tedd a `wordlists/` mappába, és add meg a `--list`-tel.

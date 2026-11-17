@@ -13,9 +13,18 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const URL =
-  "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials/Pwdb_top-1000000.txt";
-const OUT = join(ROOT, "wordlists", "top1M.txt");
+
+// Choose the size:  npm run get-wordlist        (1 millió, alap)
+//                   npm run get-wordlist -- 10m (10 millió, "komolyabb")
+const BASE = "https://raw.githubusercontent.com/danielmiessler/SecLists/master/Passwords/Common-Credentials";
+const SIZES = {
+  "1m":  { url: `${BASE}/Pwdb_top-1000000.txt`,  out: "top1M.txt" },
+  "10m": { url: `${BASE}/Pwdb_top-10000000.txt`, out: "top10M.txt" }
+};
+const key = (process.argv[2] || "1m").toLowerCase();
+const pick = SIZES[key] || SIZES["1m"];
+const URL = pick.url;
+const OUT = join(ROOT, "wordlists", pick.out);
 
 const bad = [
   "fuck","fuk","fck","shit","cunt","pussy","bitch","whore","slut","blowjob",
@@ -48,4 +57,4 @@ mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, out.join("\n") + "\n");
 console.log(`Kész: ${OUT}`);
 console.log(`${lines.length.toLocaleString("hu-HU")} sorból ${out.length.toLocaleString("hu-HU")} maradt (szűrés után).`);
-console.log(`\nHasználat:\n  node crack.js <jelszó> --list wordlists/top1M.txt`);
+console.log(`\nHasználat:\n  node crack.js <jelszó> --list wordlists/${pick.out}`);
