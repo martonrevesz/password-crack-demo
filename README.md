@@ -83,6 +83,42 @@ memóriát.
 > Ha a `npm run get-wordlist` hálózati hibát ad, töltsd le kézzel a script
 > tetején lévő címről, tedd a `wordlists/` mappába, és add meg a `--list`-tel.
 
+## GPU-s változat (hashcat) — a csúcsfokozat
+
+A böngészős és a `node crack.js` is **CPU-n** fut. A **videokártya (GPU)** viszont
+a SHA-256-ot *ezrével párhuzamosan* számolja — ezt a [hashcat](https://hashcat.net/hashcat/)
+nevű ingyenes, nyílt forrású eszköz tudja kihasználni.
+
+Ezen a gépen mérve (NVIDIA RTX 5070 Laptop GPU, OpenCL):
+
+| Eszköz | SHA-256 sebesség | `harta6326` (5 betű + 4 szám) |
+|---|---|---|
+| `node crack.js` (CPU, 32 szál) | ~2 millió/mp | ~16 óra |
+| **hashcat (RTX 5070)** | **~3,3–4,4 milliárd/mp** | **~34 másodperc** |
+
+Tehát a GPU itt **~2000× gyorsabb** a CPU-nál. A `harta6326`-ot, amit a CPU-demó
+feladott, a GPU fél percen belül megtalálta.
+
+### Beállítás
+
+1. Töltsd le a hashcatet a <https://hashcat.net/hashcat/> oldalról, és csomagold
+   ki a `tools\hashcat-8.0.0\` mappába (a `tools/` nincs verziókövetve).
+2. Használd a kényelmi szkriptet (Windows PowerShell):
+
+```powershell
+.\gpu-crack.ps1 "harta6326"                              # maszk: 5 kisbetű + 4 szám
+.\gpu-crack.ps1 "jelszo" -Wordlist "wordlists\top10M.txt" # szótáras GPU-futás
+.\gpu-crack.ps1 "jelszo" -Mask "?l?l?l?l?l?l?d?d"         # saját maszk
+```
+
+A hashcat SHA-256 módja a `-m 1400`; a `-a 3` maszk-, a `-a 0` szótáras támadás.
+(Megjegyzés: full sebességhez az NVIDIA CUDA Toolkit ajánlott; anélkül OpenCL-en
+fut, ami már így is milliárdos nagyságrend.)
+
+> **Tanulság a diákoknak:** épp ezért használnak a weboldalak **lassú** hasht
+> (bcrypt), ami *szándékosan* költségessé tesz minden egyes tippet — így még egy
+> GPU is csak pár ezret tud másodpercenként, nem milliárdot.
+
 ## Mit mondj az osztály előtt
 
 1. **A weboldal sosem a jelszavadat tárolja.** Egy *hasht* tárol &mdash; egy
