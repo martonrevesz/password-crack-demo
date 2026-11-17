@@ -11,6 +11,21 @@ const DIGITS = "0123456789";
 
 let cancelled = false;
 
+// A real leaked-password list (~99k common real passwords). Loaded once, then
+// reused. This is the attacker's main weapon: nearly every genuinely common
+// password is somewhere in a list like this (real ones have hundreds of millions).
+let BIG = null;
+async function ensureList() {
+  if (BIG) return;
+  try {
+    const res = await fetch(new URL("/common-passwords.txt", self.location.origin));
+    const text = await res.text();
+    BIG = text.split("\n").map((s) => s.trim()).filter(Boolean);
+  } catch {
+    BIG = [];
+  }
+}
+
 self.onmessage = (e) => {
   if (e.data.type === "stop") { cancelled = true; return; }
   if (e.data.type === "start") {
@@ -23,7 +38,9 @@ self.onmessage = (e) => {
   }
 };
 
-function crack(targetHash, index, count) {
+async function crack(targetHash, index, count) {
+  await ensureList();
+  if (cancelled) return;
   const guesses = buildGuessSequence();
   let tries = 0;        // how many this thread actually hashed
   let ordinal = 0;      // position in the shared guess sequence
@@ -99,7 +116,13 @@ function* buildGuessSequence() {
     return { text, phase };
   };
 
-  // Phase 1: the raw common words.
+  // Phase 0: the big real leaked-password list. This is what catches almost
+  // every genuinely common password straight away.
+  if (BIG) {
+    for (const w of BIG) yield yieldGuess(w, "szivárgott lista");
+  }
+
+  // Phase 1: the raw common words (our small Hungarian-flavoured extra list).
   for (const w of COMMON) yield yieldGuess(w, "szótár");
 
   // Phase 2: each common word with everyday human tweaks:
@@ -141,6 +164,40 @@ function* buildGuessSequence() {
   const charset = (LOWER + DIGITS).split("");
   for (let len = 1; len <= 4; len++) {
     yield* bruteForce(charset, len, yieldGuess);
+  }
+
+  // Phase 4: "mask" attack -- a short lowercase stem + a year/number.
+  // This is the realistic way a password like "zazi2023" falls: the stem looks
+  // random, but "a few letters glued to a year" is a predictable *shape*, so the
+  // attacker only has to brute force the short stem. (A real GPU does this in a
+  // blink; here it takes a bit longer, but the idea is the same.)
+  const maskSuffixes = [];
+  for (let y = 1970; y <= 2026; y++) maskSuffixes.push(String(y));
+  ["0", "1", "12", "123", "1234", "00", "01", "99", "69", "007"].forEach((s) => maskSuffixes.push(s));
+  const letters = LOWER.split("");
+  for (let len = 1; len <= 4; len++) {
+    yield* maskAttack(letters, len, maskSuffixes, yieldGuess);
+  }
+}
+
+// Every lowercase stem of the given length, each followed by every suffix.
+function* maskAttack(letters, len, suffixes, yieldGuess) {
+  const idx = new Array(len).fill(0);
+  const n = letters.length;
+  while (true) {
+    let stem = "";
+    for (let k = 0; k < len; k++) stem += letters[idx[k]];
+    for (const suf of suffixes) {
+      yield yieldGuess(stem + suf, `maszk: tő + évszám (${len} betű)`);
+    }
+    let p = len - 1;
+    while (p >= 0) {
+      idx[p]++;
+      if (idx[p] < n) break;
+      idx[p] = 0;
+      p--;
+    }
+    if (p < 0) break;
   }
 }
 
