@@ -13,34 +13,60 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
+import { readFileSync, existsSync, statSync } from "node:fs";
 import { Worker } from "node:worker_threads";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const args = process.argv.slice(2);
+const argv = process.argv.slice(2);
+
+// Pull out --list <path> (a bigger wordlist) if present; the rest is the target.
+let listPath = path.join(__dirname, "public", "common-passwords.txt");
+const rest = [];
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === "--list" && argv[i + 1]) { listPath = argv[++i]; }
+  else rest.push(argv[i]);
+}
 
 let targetHash;
 let shown; // what we print as the target
-if (args[0] === "--hash" && args[1]) {
-  targetHash = args[1].toLowerCase();
+if (rest[0] === "--hash" && rest[1]) {
+  targetHash = rest[1].toLowerCase();
   shown = "(megadott hash)";
-} else if (args.length && !args[0].startsWith("--")) {
-  const pw = args.join(" ");
+} else if (rest.length && !rest[0].startsWith("--")) {
+  const pw = rest.join(" ");
   targetHash = createHash("sha256").update(pw).digest("hex");
   shown = `"${pw}"`;
 } else {
   console.log("Használat:");
   console.log("  node crack.js <jelszó>");
   console.log("  node crack.js --hash <sha256-hex>");
+  console.log("  node crack.js <jelszó> --list <nagyobb-lista.txt>");
   process.exit(1);
 }
 
-const listPath = path.join(__dirname, "public", "common-passwords.txt");
 const THREADS = Math.max(1, os.cpus().length);
 const fmt = (n) => n.toLocaleString("hu-HU");
+
+// Read the big list ONCE here, then split it into one slice per thread, so the
+// workers don't each load the whole file into memory.
+let listSlices = Array.from({ length: THREADS }, () => []);
+let listCount = 0;
+if (existsSync(listPath)) {
+  const all = readFileSync(listPath, "utf8").split(/\r?\n/);
+  const slices = Array.from({ length: THREADS }, () => []);
+  for (let raw of all) {
+    const w = raw.trim();
+    if (w) slices[listCount++ % THREADS].push(w);
+  }
+  listSlices = slices;
+} else {
+  console.log(`⚠️  Lista nem található: ${listPath} (csak a generált fázisok futnak)\n`);
+}
 
 console.log("\n🔓  Jelszófeltörő — parancssori, natív (Node.js)\n");
 console.log(`    Cél jelszó : ${shown}`);
 console.log(`    Cél hash   : ${targetHash}`);
+console.log(`    Lista      : ${path.basename(listPath)} (${fmt(listCount)} jelszó)`);
 console.log(`    Szálak     : ${THREADS} (a géped összes magja)\n`);
 
 const startedAt = performance.now();
@@ -66,7 +92,7 @@ function stopAll() { for (const w of workers) w.terminate(); }
 
 for (let i = 0; i < THREADS; i++) {
   const w = new Worker(path.join(__dirname, "crack.worker.js"), {
-    workerData: { targetHash, index: i, count: THREADS, listPath }
+    workerData: { targetHash, index: i, count: THREADS, listSlice: listSlices[i] }
   });
   w.on("message", (d) => {
     if (finished) return;

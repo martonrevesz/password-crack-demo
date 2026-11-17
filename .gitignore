@@ -3,3 +3,5 @@ dist/
 *.log
 .DS_Store
 .vite/
+# Big downloaded wordlists (fetch with: npm run get-wordlist) -- not committed
+wordlists/

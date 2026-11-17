@@ -42,6 +42,26 @@ videokártyás eszközöké (pl. **hashcat**): azok **milliárdos** nagyságrend
 tippelnek másodpercenként — ott a `zazi2023` a másodperc törtrésze alatt
 elesne. Ezt jó szemléltetni a diákoknak, de ehhez már dedikált eszköz kell.
 
+### Nagyobb lista bekötése
+
+A parancssori változat bírja a nagyobb listát is (a böngészős nem — ott a méret
+és a memória korlátoz). Letöltesz egy ~1 milliós, valódi (SecLists, MIT) listát,
+majd a `--list` kapcsolóval ráküldöd:
+
+```bash
+npm run get-wordlist
+node crack.js "valami-jelszo" --list wordlists/top1M.txt
+```
+
+A `get-wordlist` is **kiszűri** a trágár/NSFW szavakat, és csak a `wordlists/`
+mappába tölt (ez nincs verziókövetve). A `--list`-tel bármilyen saját listát
+(pl. a `rockyou.txt`) is megadhatsz. A nagy listát a főprogram **egyszer**
+olvassa be, és szeletekre osztja a szálak között, hogy ne egyen fel túl sok
+memóriát.
+
+> Ha a `npm run get-wordlist` hálózati hibát ad, töltsd le kézzel a script
+> tetején lévő címről, tedd a `wordlists/` mappába, és add meg a `--list`-tel.
+
 ## Mit mondj az osztály előtt
 
 1. **A weboldal sosem a jelszavadat tárolja.** Egy *hasht* tárol &mdash; egy
@@ -136,3 +156,31 @@ túlél, mert a lehetőségek száma sokkal gyorsabban nő, mint a támadó sebe
   `public/common-passwords.txt`).
 - `crack.js` + `crack.worker.js` &mdash; a parancssori (natív, gyorsabb)
   változat Node.js-re.
+- `scripts/get-wordlist.mjs` &mdash; letölti + szűri a nagyobb listát.
+
+## Források, licencek, biztonság
+
+Gyors összefoglaló, hogy tiszta legyen a kép (tanárként jó, ha tudod):
+
+- **Csomagok:** `js-sha256`, `zxcvbn`, `vite` &mdash; mind **MIT** licenc, bevett,
+  nyílt forrású csomagok. Semmi saját/kézzel írt kriptográfia. `npm audit`: egyetlen
+  ismert figyelmeztetés a `vite`/`esbuild` **fejlesztői szerveréhez** tartozik
+  (egy rosszindulatú weboldal elérhetné a futó dev-szervert). Ez csak a `npm run
+  dev` alatt számít, a kész/kiosztott demóra és a diákokra nincs hatással; helyi,
+  órai használatra rendben. Teljesen megszüntetni csak a Vite 6-ra lépés tudná
+  (nagyobb verzióugrás) &mdash; ezt szándékosan nem erőltettem.
+- **Jelszólista:** a [SecLists](https://github.com/danielmiessler/SecLists)-ből
+  (**MIT** licenc). Ez **csak gyakori jelszavakat** tartalmaz &mdash; se
+  felhasználónév, se e-mail, se más személyes adat &mdash; ez a biztonsági oktatás
+  és védekezés bevett, legális alapanyaga. A benne lévő trágár/NSFW szavakat
+  kiszűrtem (mert a tippek élőben kivetülhetnek a táblára).
+- **Mit csinál a program:** csak azt a jelszót töri, amit **te magad** beírsz
+  (vagy a megadott hasht). Nincs célzott támadás, nincs hálózati adatküldés,
+  minden a saját gépeden, offline fut. Ez védekező/oktató célú használat.
+- **Adatvédelem:** a böngészős demóból semmi nem hagyja el a gépet; a parancssori
+  változat is teljesen helyi.
+
+> Röviden: a demó oktatási célú, a forrásai legálisak és nyílt licencűek, és nem
+> csinál semmi illegálisat. A valódi jelszófeltörő eszközök (hashcat stb.)
+> ugyanígy legálisak &mdash; a felelősség a *felhasználáson* múlik: csak saját
+> vagy engedéllyel vizsgált rendszeren szabad használni őket.

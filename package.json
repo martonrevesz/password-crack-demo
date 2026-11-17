@@ -8,13 +8,14 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "crack": "node crack.js"
+    "crack": "node crack.js",
+    "get-wordlist": "node scripts/get-wordlist.mjs"
   },
   "dependencies": {
     "js-sha256": "0.11.0",
     "zxcvbn": "4.4.2"
   },
   "devDependencies": {
-    "vite": "5.4.11"
+    "vite": "^5.4.21"
   }
 }

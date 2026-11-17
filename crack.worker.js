@@ -6,19 +6,15 @@
 // teach the same thing; only the speed differs.
 
 import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { parentPort, workerData } from "node:worker_threads";
 import { COMMON } from "./src/wordlist.js";
 
 const LOWER = "abcdefghijklmnopqrstuvwxyz";
 const DIGITS = "0123456789";
-const { targetHash, index, count, listPath } = workerData;
-
-// Load the big leaked-password list once (read from disk, no network).
-let BIG = [];
-try {
-  BIG = readFileSync(listPath, "utf8").split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
-} catch { /* keep going without it */ }
+// The main process reads the big list once and hands this worker only its own
+// slice of it (so 32 threads don't each load the whole file into memory).
+const { targetHash, index, count, listSlice } = workerData;
+const BIG = listSlice || [];
 
 const sha = (s) => createHash("sha256").update(s).digest("hex");
 
@@ -54,8 +50,8 @@ function* maskAttack(letters, len, suffixes) {
 }
 
 function* buildGuessSequence() {
-  // Phase 0: the big real leaked-password list.
-  for (const w of BIG) yield { text: w, phase: "szivárgott lista" };
+  // (The big leaked list is handled separately, before this, because it is
+  // split across the threads rather than ordinal-sharded.)
 
   // Phase 1: our small extra list.
   for (const w of COMMON) yield { text: w, phase: "szótár" };
@@ -88,30 +84,39 @@ function* buildGuessSequence() {
 
 let tries = 0;
 let ordinal = 0;
-let found = false;
 const started = performance.now();
 
-for (const g of buildGuessSequence()) {
-  // Only hash the guesses that belong to this thread.
-  if ((ordinal++ % count) !== index) continue;
+function tryGuess(text, phase) {
   tries++;
-  if (sha(g.text) === targetHash) {
-    found = true;
+  if (sha(text) === targetHash) {
     parentPort.postMessage({
-      type: "cracked", password: g.text, tries, phase: g.phase,
+      type: "cracked", password: text, tries, phase,
       seconds: (performance.now() - started) / 1000
     });
-    break; // the main thread will terminate every worker
+    return true;
   }
-  // Report roughly every 16k hashes.
   if ((tries & 0x3fff) === 0) {
     parentPort.postMessage({
-      type: "progress", tries, sample: g.text, phase: g.phase,
+      type: "progress", tries, sample: text, phase,
       seconds: (performance.now() - started) / 1000
     });
   }
+  return false;
 }
 
-if (!found) {
+function run() {
+  // Phase 0: this thread's slice of the big leaked list (already partitioned,
+  // so hash every entry -- no ordinal skipping here).
+  for (const w of BIG) {
+    if (tryGuess(w, "szivárgott lista")) return;
+  }
+  // Generated phases: every thread walks the same sequence but only hashes its
+  // share (every Nth guess).
+  for (const g of buildGuessSequence()) {
+    if ((ordinal++ % count) !== index) continue;
+    if (tryGuess(g.text, g.phase)) return;
+  }
   parentPort.postMessage({ type: "exhausted", tries, seconds: (performance.now() - started) / 1000 });
 }
+
+run();
