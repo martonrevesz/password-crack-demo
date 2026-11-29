@@ -1,9 +1,9 @@
-// Command-line password cracker (the "separate program").
+// Command-line password cracker.
 //
-// Same demo idea as the web page, but it runs natively on Node.js, hashes with
-// native SHA-256, and uses every CPU core via worker threads -- so it's much
-// faster than the browser. Use it to show students how a "real" tool on a
-// proper machine is far quicker than a web page (and a GPU would be faster still).
+// Runs natively on Node.js, hashes with native SHA-256, and uses every CPU core
+// via worker threads. Show students how a real tool on a proper machine races
+// through guesses -- and a GPU (see gpu-crack.ps1) would be thousands of times
+// faster still.
 //
 //   node crack.js jancsi12
 //   node crack.js "lili03"

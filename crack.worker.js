@@ -1,9 +1,9 @@
-// One worker thread of the command-line cracker. Same idea as the browser
-// version, but it hashes with Node's NATIVE SHA-256 (C++/OpenSSL), which is a
-// lot faster than hashing in JavaScript in a browser tab.
+// One worker thread of the command-line cracker. It hashes with Node's NATIVE
+// SHA-256 (C++/OpenSSL) and only ever touches its own share of the guesses.
 //
-// The guess order (phases) matches the web demo on purpose, so the two tools
-// teach the same thing; only the speed differs.
+// The core idea in three lines:  for each guess: hash(guess) === stolenHash ?
+// Everything else is just *which* guesses to try, and in what order (the phases
+// below). The same guess order is what a real dictionary/rules attack uses.
 
 import { createHash } from "node:crypto";
 import { parentPort, workerData } from "node:worker_threads";
@@ -81,9 +81,8 @@ function* buildGuessSequence() {
     for (const s of listSuffixes) yield { text: w + s, phase: "lista + évszám" };
   }
 
-  // Phase 3: brute force, lowercase + digits, up to 5 chars. (The CLI runs until
-  // a time limit, so it's worth giving it a deeper space to chew on than the
-  // browser demo.)
+  // Phase 3: brute force, lowercase + digits, up to 5 chars. (We run until a
+  // time limit, so it's worth having a deep space to chew on.)
   const charset = (LOWER + DIGITS).split("");
   for (let len = 1; len <= 5; len++) yield* bruteForce(charset, len);
 
