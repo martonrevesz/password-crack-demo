@@ -1,9 +1,13 @@
 # Jelszófeltörő demó (osztályterembe)
 
+**🔗 Élő demó: <https://martonrevesz.github.io/password-crack-demo/>**
+
 Egy pici weboldal, ami megmutatja a diákoknak, **hogyan törik fel egy gyenge
-jelszót** &mdash; élőben, ahogy a tippek pörögnek a képernyőn. Minden a saját
-gépeden, a böngészőben fut &mdash; egyetlen jelszó sem hagyja el a gépet, és
-internet sem kell hozzá.
+jelszót** &mdash; élőben, ahogy a tippek pörögnek a képernyőn. Minden a
+böngésződben fut &mdash; a beírt jelszó nem megy sehová, nem küldi el szervernek.
+
+> Online csak ez a böngészős demó érhető el. A gyorsabb parancssori (`crack.js`)
+> és a GPU-s (hashcat) változat lokális eszköz — azt a saját gépeden futtatod.
 
 ## Indítás
 
