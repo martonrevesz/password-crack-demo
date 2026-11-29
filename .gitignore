@@ -1,8 +1,7 @@
 node_modules/
-dist/
 *.log
 .DS_Store
-.vite/
 # Big downloaded wordlists (fetch with: npm run get-wordlist) -- not committed
 wordlists/
+# hashcat (download separately from hashcat.net) -- not committed
 tools/

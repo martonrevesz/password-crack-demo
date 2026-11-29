@@ -1,21 +1,11 @@
 {
-  "name": "password-demo",
+  "name": "password-crack-demo",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "type": "module",
-  "description": "Classroom demo: how weak passwords get cracked, shown live in the browser.",
+  "description": "Classroom demo: how weak passwords get cracked (command-line + GPU). No dependencies.",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
     "crack": "node crack.js",
     "get-wordlist": "node scripts/get-wordlist.mjs"
-  },
-  "dependencies": {
-    "js-sha256": "0.11.0",
-    "zxcvbn": "4.4.2"
-  },
-  "devDependencies": {
-    "vite": "^5.4.21"
   }
 }

@@ -20,7 +20,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 
 // Pull out --list <path> and --max-minutes <N>; the rest is the target.
-let listPath = path.join(__dirname, "public", "common-passwords.txt");
+let listPath = path.join(__dirname, "data", "common-passwords.txt");
 let maxMinutes = 5; // keep trying up to this long before giving up
 const rest = [];
 for (let i = 0; i < argv.length; i++) {
