@@ -112,8 +112,19 @@ feladott, a GPU fél percen belül megtalálta.
 ```
 
 A hashcat SHA-256 módja a `-m 1400`; a `-a 3` maszk-, a `-a 0` szótáras támadás.
-(Megjegyzés: full sebességhez az NVIDIA CUDA Toolkit ajánlott; anélkül OpenCL-en
-fut, ami már így is milliárdos nagyságrend.)
+A wrapper a `-O` (optimalizált kernel) kapcsolót is használja — ez gyorsabb
+(nálunk ~3,3 → ~4,4 milliárd/mp), cserébe ~55 karakterre korlátozza a jelszót
+(a demóhoz bőven elég).
+
+**A hashcat sok figyelmeztetést ír ki — ezek nem hibák:**
+- *„Failed to initialize … libamdhip64.so / AMD HIP"* → lényegtelen, AMD diszkrét
+  kártyát keres, nincs ilyen. Zaj.
+- *„CUDA SDK Toolkit not installed → Falling back to OpenCL"* → a GPU fut, csak
+  OpenCL-en, nem a CUDA úton. A teljes sebességhez az [NVIDIA CUDA
+  Toolkit](https://developer.nvidia.com/cuda-downloads) telepíthető (opcionális);
+  OpenCL-en is milliárdos a sebesség.
+- Amíg a log alján megjelenik a `…:jelszó` sor és a `Status: Cracked`, minden
+  rendben — megtörte.
 
 > **Tanulság a diákoknak:** épp ezért használnak a weboldalak **lassú** hasht
 > (bcrypt), ami *szándékosan* költségessé tesz minden egyes tippet — így még egy

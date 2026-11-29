@@ -18,7 +18,9 @@ let BIG = null;
 async function ensureList() {
   if (BIG) return;
   try {
-    const res = await fetch(new URL("/common-passwords.txt", self.location.origin));
+    // BASE_URL is "/" in dev and "/password-crack-demo/" on GitHub Pages, so the
+    // list is found in both. Vite inlines this at build time.
+    const res = await fetch(new URL(import.meta.env.BASE_URL + "common-passwords.txt", self.location.origin));
     const text = await res.text();
     BIG = text.split("\n").map((s) => s.trim()).filter(Boolean);
   } catch {

@@ -28,12 +28,13 @@ Write-Host "SHA-256: $hash"
 Write-Host ("Mód    : " + ($(if ($Wordlist) { "szótár ($Wordlist)" } else { "maszk ($Mask)" })))
 Write-Host "--- hashcat GPU ---`n"
 
+# -O = optimalizált kernelek (gyorsabb; max ~31 karakteres jelszó, a demóhoz bőven elég).
 Push-Location (Split-Path $hc)
 try {
   if ($Wordlist) {
-    & $hc -m 1400 -a 0 $hash (Join-Path $PSScriptRoot $Wordlist) --potfile-disable -w 3 --status --status-timer=10
+    & $hc -m 1400 -a 0 -O $hash (Join-Path $PSScriptRoot $Wordlist) --potfile-disable -w 3 --status --status-timer=10
   } else {
-    & $hc -m 1400 -a 3 $hash $Mask --potfile-disable -w 3 --status --status-timer=10
+    & $hc -m 1400 -a 3 -O $hash $Mask --potfile-disable -w 3 --status --status-timer=10
   }
 } finally {
   Pop-Location
